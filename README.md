@@ -6,7 +6,7 @@ A Gameboy Color emulator fully written in C using GBtan as it's core
 - [X] More cartridges types support
 - [X] More protection to saves
 - [X] Serial Interruptions
-- [ ] HuC1
+- [X] HuC1
 - [ ] Auto save
 - [ ] Link Cable
 - [ ] Halt Bug
