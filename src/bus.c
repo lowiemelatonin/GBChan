@@ -54,6 +54,17 @@ void timer_tick(Bus *bus, uint8_t cycles){
         if(before && !after) tima_increment(bus);
     }
     bus->io[0x04] = bus->div_counter >> 8;
+
+    if(bus->serial_timer){
+        if(bus->serial_timer > cycles){
+            bus->serial_timer -= cycles;
+        } else {
+            bus->serial_timer = 0;
+            bus->io[0x01] = 0xFF;
+            bus->io[0x02] &= 0x7F;
+            bus->io[0x0F] |= 0x08;
+        }
+    }
 }
 
 static const uint8_t apu_masks[0x20] = {
@@ -184,10 +195,12 @@ void write_bus(Bus *bus, uint16_t addr, uint8_t val){
                 break;
             case 0xFF02:
                 bus->io[0x02] = val;
-                if(val == 0x81){
+                if((val & 0x81) == 0x81){
                     bus->serial_byte = bus->io[0x01];
                     bus->serial_flag = 1;
-                    bus->io[0x02] &= 0x7F;
+                    bus->serial_timer = (bus->cgb && (val & 0x02)) ? 128 : 4096;
+                } else {
+                    bus->serial_timer = 0;
                 }
                 break;
             case 0xFF04:

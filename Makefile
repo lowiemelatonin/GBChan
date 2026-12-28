@@ -2,7 +2,7 @@ CC = cc
 LDLIBS = -lSDL2
 
 SRC = $(wildcard src/*.c)
-TARGET = gb
+TARGET = gbchan
 CFLAGS = -O2
 
 all: $(TARGET)

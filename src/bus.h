@@ -25,6 +25,7 @@ typedef struct {
 
     uint8_t cgb;
     uint8_t double_speed;
+    uint16_t serial_timer;
 
     uint16_t hdma_src;
     uint16_t hdma_dst;
