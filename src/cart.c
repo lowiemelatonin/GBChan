@@ -139,6 +139,10 @@ int cart_load(Cart *c, const char *path){
             mbc = MBC_2;
             has_battery = 1;
             break;
+        case 0xFF:
+            mbc = MBC_HUC1;
+            has_battery = 1;
+            break;
         default:
             fprintf(stderr, "Cartridge not supported! (type 0x%02X)\n", rom[0x147]);
             free(rom);
@@ -215,7 +219,8 @@ int cart_load(Cart *c, const char *path){
     c->mbc = mbc;
     c->has_battery = has_battery;
     snprintf(c->save_path, sizeof(c->save_path), "%s", save_path);
-    c->ram_enable = (mbc == MBC_NONE);
+    c->ram_enable = (mbc == MBC_NONE || mbc == MBC_HUC1);
+    c->ir_mode = 0;
     c->rom_bank = 1;
     c->ram_bank = 0;
     c->bank_2 = 0;
@@ -257,6 +262,9 @@ uint8_t cart_read_rom(const Cart *c, uint16_t addr){
             bank = (addr < 0x4000) ? 0 : c->rom_bank;
             break;
         case MBC_5:
+            bank = (addr < 0x4000) ? 0 : c->rom_bank;
+            break;
+        case MBC_HUC1:
             bank = (addr < 0x4000) ? 0 : c->rom_bank;
             break;
         default:
@@ -322,6 +330,15 @@ void cart_write_rom(Cart *c, uint16_t addr, uint8_t val){
                 c->ram_bank = val & 0x0F;
             }
             break;
+        case MBC_HUC1:
+            if(addr <= 0x1FFF){
+                c->ir_mode = ((val & 0x0F) == 0x0E);
+            } else if(addr <= 0x3FFF){
+                c->rom_bank = val & 0x3F;
+            } else if(addr <= 0x5FFF){
+                c->ram_bank = val & 0x03;
+            }
+            break;
         default:
             break;
     }
@@ -334,6 +351,7 @@ static size_t ram_index(const Cart *c, uint16_t addr){
         case MBC_2: return addr & 0x1FF;
         case MBC_3: bank = c->ram_bank; break;
         case MBC_5: bank = c->ram_bank; break;
+        case MBC_HUC1: bank = c->ram_bank; break;
         default: break;
     }
     return ((size_t)bank * 0x2000 + (addr - 0xA000)) % c->ram_size;
@@ -341,6 +359,7 @@ static size_t ram_index(const Cart *c, uint16_t addr){
 
 uint8_t cart_read_ram(const Cart *c, uint16_t addr){
     if(!c->ram_enable) return 0xFF;
+    if(c->mbc == MBC_HUC1 && c->ir_mode) return 0xC0;
 
     if(c->mbc == MBC_3 && c->ram_bank >= 0x08){
         if(!c->has_rtc || c->ram_bank > 0x0C) return 0xFF;
@@ -355,6 +374,7 @@ uint8_t cart_read_ram(const Cart *c, uint16_t addr){
 
 void cart_write_ram(Cart *c, uint16_t addr, uint8_t val){
     if(!c->ram_enable) return;
+    if(c->mbc == MBC_HUC1 && c->ir_mode) return;
 
     if(c->mbc == MBC_3 && c->ram_bank >= 0x08){
         if(c->has_rtc && c->ram_bank <= 0x0C) rtc_write(c, c->ram_bank, val);

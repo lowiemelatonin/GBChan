@@ -9,7 +9,8 @@ typedef enum {
     MBC_1,
     MBC_2,
     MBC_3,
-    MBC_5
+    MBC_5,
+    MBC_HUC1
 } MbcType;
 
 typedef struct {
@@ -36,6 +37,7 @@ typedef struct {
     uint8_t rtc_carry;
     uint8_t rtc_latch_prev;
     uint8_t rtc_reg[5];
+    uint8_t ir_mode;
 } Cart;
 
 int cart_load(Cart *c, const char *path);
