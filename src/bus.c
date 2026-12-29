@@ -252,7 +252,7 @@ void write_bus(Bus *bus, uint16_t addr, uint8_t val){
                 break;
             case 0xFF55:
                 if(!bus->cgb) break;
-                if(bus->hdma_active && !(val && 0x80)){
+                if(bus->hdma_active && !(val & 0x80)){
                     bus->hdma_active = 0;
                     break;
                 }
@@ -265,6 +265,7 @@ void write_bus(Bus *bus, uint16_t addr, uint8_t val){
                 } else {
                     while(bus->hdma_len) hdma_block(bus);
                 }
+                break;
             default:
                 bus->io[addr - 0xFF00] = val;
                 break;
