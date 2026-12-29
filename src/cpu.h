@@ -24,6 +24,7 @@ typedef struct {
     uint8_t halted;
     uint8_t extra;
     uint8_t ime_delay;
+    uint8_t halt_bug;
 } CPU;
 
 void cpu_init(CPU *cpu, uint8_t cgb);

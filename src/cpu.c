@@ -422,7 +422,12 @@ uint8_t execute(CPU *cpu, Bus *bus, uint8_t opcode){
             cpu->ime = 1;
             break;
         case 0x76:   // HALT
-            cpu->halted = 1;
+            if(!cpu->ime && (read_bus(bus, 0xFFFF) & read_bus(bus, 0xFF0F) & 0x1F)){
+                if(cpu->ime_delay) cpu->pc--;
+                else cpu->halt_bug = 1;
+            } else {
+                cpu->halted = 1;
+            }
             break;
         case 0x10:   // STOP
             fetch8(cpu, bus);
@@ -662,6 +667,10 @@ uint8_t step(CPU *cpu, Bus *bus){
     }
     cpu->extra = 0;
     uint8_t opcode = fetch8(cpu, bus);
+    if(cpu->halt_bug){
+        cpu->halt_bug = 0;
+        cpu->pc--;
+    }
 
     uint8_t cycles;
     if(opcode == 0xCB){
@@ -690,4 +699,5 @@ void cpu_init(CPU *cpu, uint8_t cgb){
     cpu->halted = 0;
     cpu->extra = 0;
     cpu->ime_delay = 0;
+    cpu->halt_bug = 0;
 }
