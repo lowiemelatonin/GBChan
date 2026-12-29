@@ -32,6 +32,9 @@ typedef struct {
     uint8_t hdma_len;
     uint8_t hdma_active;
 
+    uint16_t dma_stall;
+    uint8_t cpu_halted;
+
     uint8_t bg_pal[64];
     uint8_t obj_pal[64];
 } Bus;

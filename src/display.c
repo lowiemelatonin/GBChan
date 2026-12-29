@@ -8,7 +8,7 @@ int display_init(Display *d, int scale){
     }
 
     d->window = SDL_CreateWindow(
-        "GB",
+        "GBChan",
         SDL_WINDOWPOS_CENTERED,
         SDL_WINDOWPOS_CENTERED,
         SCREEN_W * scale,

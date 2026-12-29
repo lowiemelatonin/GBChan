@@ -229,7 +229,7 @@ void ppu_step(PPU *p, Bus *bus, uint8_t cycles){
         else if(p->dots < 252)  p->mode = 3;
         else                    p->mode = 0;
 
-        if(p->mode == 0 && prev_mode != 0 && bus->hdma_active) hdma_block(bus);
+        if(p->mode == 0 && prev_mode != 0 && bus->hdma_active && !bus->cpu_halted) hdma_block(bus);
 
         bus->io[0x41] = (bus->io[0x41] & 0xFC) | p->mode;
         uint8_t stat = bus->io[0x41];

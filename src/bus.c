@@ -95,6 +95,7 @@ void hdma_block(Bus *bus){
         uint8_t v = read_bus(bus, bus->hdma_src++);
         *vram_ptr(bus, 0x8000 | (bus->hdma_dst++ & 0x1FFF)) = v;
     }
+    bus->dma_stall += 32 << bus->double_speed;
     if(--bus->hdma_len == 0) bus->hdma_active = 0;
 }
 
@@ -250,18 +251,30 @@ void write_bus(Bus *bus, uint16_t addr, uint8_t val){
             case 0xFF6B:
                 if(bus->cgb) pal_write(bus, bus->obj_pal, 0x6A, val);
                 break;
+            case 0xFF51:
+                bus->hdma_src = (bus->hdma_src & 0x00FF) | (val << 8);
+                break;
+            case 0xFF52:
+                bus->hdma_src = (bus->hdma_src & 0xFF00) | (val & 0xF0);
+                break;
+            case 0xFF53:
+                bus->hdma_dst = (bus->hdma_dst & 0x00FF) | ((val & 0x1F) << 8);
+                break;
+            case 0xFF54:
+                bus->hdma_dst = (bus->hdma_dst & 0xFF00) | (val & 0xF0);
+                break;
             case 0xFF55:
                 if(!bus->cgb) break;
                 if(bus->hdma_active && !(val & 0x80)){
                     bus->hdma_active = 0;
+                    bus->hdma_len = (val & 0x7F) + 1;
                     break;
                 }
-                bus->hdma_src = ((bus->io[0x51] << 8) | bus->io[0x52]) & 0xFFF0;
-                bus->hdma_dst = ((bus->io[0x53] << 8) | bus->io[0x54]) & 0x1FF0;
                 bus->hdma_len = (val & 0x7F) + 1;
 
                 if(val & 0x80){
                     bus->hdma_active = 1;
+                    if(!(bus->io[0x40] & 0x80) || (bus->io[0x41] & 0x03) == 0) hdma_block(bus);
                 } else {
                     while(bus->hdma_len) hdma_block(bus);
                 }

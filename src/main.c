@@ -50,7 +50,15 @@ int main(int argc, char **argv){
     while(running){
         uint16_t pc = cpu.pc;
         uint8_t opcode = read_bus(&bus, pc);
-        uint8_t cycles = step(&cpu, &bus);
+        uint8_t cycles;
+        if(bus.dma_stall){
+            cycles = 4;
+            bus.dma_stall -= 4;
+        } else {
+            cycles = step(&cpu, &bus);
+            bus.cpu_halted = cpu.halted;
+        }
+
         if(cycles == 0){
             printf("PC %04X | OP %02X | MissOp!\n", pc, opcode);
             break;
