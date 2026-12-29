@@ -96,6 +96,7 @@ void hdma_block(Bus *bus){
         *vram_ptr(bus, 0x8000 | (bus->hdma_dst++ & 0x1FFF)) = v;
     }
     if(--bus->hdma_len == 0) bus->hdma_active = 0;
+    bus->stall += 32 << bus->double_speed;
 }
 
 uint8_t read_bus(Bus *bus, uint16_t addr){
