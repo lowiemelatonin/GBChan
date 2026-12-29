@@ -46,6 +46,7 @@ int main(int argc, char **argv){
     }
 
     int running = 1;
+    int save_timer = 0;
     while(running){
         uint16_t pc = cpu.pc;
         uint8_t opcode = read_bus(&bus, pc);
@@ -68,6 +69,11 @@ int main(int argc, char **argv){
 
         if(ppu.frame_ready){
             ppu.frame_ready = 0;
+            if(bus.cart.dirty && ++save_timer >= 300){
+                cart_save(&bus.cart);
+                bus.cart.dirty = 0;
+                save_timer = 0;
+            }
             display_present(&d, fb);
             running = display_poll(&d);
 

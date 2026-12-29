@@ -221,6 +221,8 @@ int cart_load(Cart *c, const char *path){
     snprintf(c->save_path, sizeof(c->save_path), "%s", save_path);
     c->ram_enable = (mbc == MBC_NONE || mbc == MBC_HUC1);
     c->ir_mode = 0;
+    c->dirty = 0;
+    c->multicart = mbc == MBC_1 && alloc == 0x100000 && memcmp(rom + 0x104, rom + 0x40104, 48) == 0;
     c->rom_bank = 1;
     c->ram_bank = 0;
     c->bank_2 = 0;
@@ -248,13 +250,16 @@ void cart_free(Cart *c){
 uint8_t cart_read_rom(const Cart *c, uint16_t addr){
     uint32_t bank = 0;
     switch(c->mbc){
-        case MBC_1:
-            if(addr < 0x4000){
-                bank = c->mode ? ((uint32_t)c->bank_2 << 5) : 0;
-            } else {
-                bank = ((uint32_t)c->bank_2 << 5) | c->rom_bank;
+        case MBC_1: {
+                int shift = c->multicart ? 4 : 5;
+                if(addr < 0x4000){
+                    bank = c->mode ? ((uint32_t)c->bank_2 << shift) : 0;
+                } else {
+                    uint32_t low = c->multicart ? (c->rom_bank & 0x0F) : c->rom_bank;
+                    bank = ((uint32_t)c->bank_2 << shift) | low;
+                }
+                break;
             }
-            break;
         case MBC_2:
             bank = (addr < 0x4000) ? 0 : c->rom_bank;
             break;
@@ -377,7 +382,10 @@ void cart_write_ram(Cart *c, uint16_t addr, uint8_t val){
     if(c->mbc == MBC_HUC1 && c->ir_mode) return;
 
     if(c->mbc == MBC_3 && c->ram_bank >= 0x08){
-        if(c->has_rtc && c->ram_bank <= 0x0C) rtc_write(c, c->ram_bank, val);
+        if(c->has_rtc && c->ram_bank <= 0x0C){
+            rtc_write(c, c->ram_bank, val);
+            c->dirty = 1;
+        }
         return;
     }
 
@@ -385,23 +393,42 @@ void cart_write_ram(Cart *c, uint16_t addr, uint8_t val){
     uint8_t v = val;
     if(c->mbc == MBC_2) v &= 0x0F;
     c->ram[ram_index(c, addr)] = v;
+    c->dirty = 1;
 }
 
 void cart_save(const Cart *c){
     if(!c->has_battery) return;
     if(c->ram == NULL && !c->has_rtc) return;
 
-    FILE *f = fopen(c->save_path, "wb");
-    if(f == NULL) return;
+    char tmp_path[520];
+    snprintf(tmp_path, sizeof(tmp_path), "%s.tmp", c->save_path);
 
-    if(c->ram != NULL) fwrite(c->ram, 1, c->ram_size, f);
+    FILE *f = fopen(tmp_path, "wb");
+    if(f == NULL){
+        perror(tmp_path);
+        return;
+    }
+    int ok = 1;
+
+    if(c->ram != NULL) ok = fwrite(c->ram, 1, c->ram_size, f) == c->ram_size;
 
     if(c->has_rtc){
         int64_t base = (int64_t)c->rtc_base;
-        fwrite(&base, 8, 1, f);
-        fwrite(&c->rtc_halt_secs, 8, 1, f);
-        fwrite(&c->rtc_halt, 1, 1, f);
-        fwrite(&c->rtc_carry, 1, 1, f);
+        ok &= fwrite(&base, 8, 1, f) == 1;
+        ok &= fwrite(&c->rtc_halt_secs, 8, 1, f) == 1;
+        ok &= fwrite(&c->rtc_halt, 1, 1, f) == 1;
+        ok &= fwrite(&c->rtc_carry, 1, 1, f) == 1;
     }
-    fclose(f);
+    if(fclose(f) != 0) ok = 0;
+
+    if(!ok){
+        fprintf(stderr, "Failed to write save!\n");
+        remove(tmp_path);
+        return;
+    }
+
+    #ifdef _WIN32
+        remove(c->save_path);
+    #endif
+    if(rename(tmp_path, c->save_path) != 0) perror(c->save_path);
 }

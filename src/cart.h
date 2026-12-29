@@ -38,6 +38,8 @@ typedef struct {
     uint8_t rtc_latch_prev;
     uint8_t rtc_reg[5];
     uint8_t ir_mode;
+    uint8_t dirty;
+    uint8_t multicart;
 } Cart;
 
 int cart_load(Cart *c, const char *path);
