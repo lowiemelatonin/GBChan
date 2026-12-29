@@ -11,4 +11,4 @@ A Gameboy Color emulator fully written in C using GBtan as it's core
 - [ ] Link Cable
 - [X] HALT Bug
 - [X] MBC1M
-- [ ] HDMA details
+- [X] HDMA details
