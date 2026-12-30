@@ -12,6 +12,12 @@ static const uint32_t shades[4] = {
 };
 
 typedef struct {
+    uint32_t bg[4];
+    uint32_t obj0[4];
+    uint32_t obj1[4];
+} DmgPalette;
+
+typedef struct {
     uint16_t dots;
     uint8_t mode;
     uint8_t frame_ready;
@@ -21,6 +27,7 @@ typedef struct {
     uint8_t win_line;
     uint8_t stat_line;
     uint32_t off_dots;
+    DmgPalette pal;
 } PPU;
 
 void ppu_init(PPU *p, uint32_t *fb);

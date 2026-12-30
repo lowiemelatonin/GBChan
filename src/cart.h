@@ -49,4 +49,5 @@ void cart_write_rom(Cart *c, uint16_t addr, uint8_t val);
 uint8_t cart_read_ram(const Cart *c, uint16_t addr);
 void cart_write_ram(Cart *c, uint16_t addr, uint8_t val);
 void cart_save(const Cart *c);
+void cart_title_id(const Cart *c, uint8_t *hash, char *letter);
 #endif

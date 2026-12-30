@@ -432,3 +432,18 @@ void cart_save(const Cart *c){
     #endif
     if(rename(tmp_path, c->save_path) != 0) perror(c->save_path);
 }
+
+void cart_title_id(const Cart *c, uint8_t *hash, char *letter){
+    *hash = 0;
+    *letter = 0;
+
+    uint8_t old = c->rom[0x14B];
+    int nintendo = old == 0x01 || (old == 0x33 && c->rom[0x144] == '0' && c->rom[0x145] == '1');
+    if(!nintendo) return;
+
+    uint8_t sum = 0;
+    for(int i = 0x134; i <= 0x143; i++) sum += c->rom[i];
+
+    *hash = sum;
+    *letter = (char)c->rom[0x137];
+}

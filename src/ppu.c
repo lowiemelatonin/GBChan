@@ -9,6 +9,9 @@ void ppu_init(PPU *p, uint32_t *fb){
     p->win_line = 0;
     p->stat_line = 0;
     p->off_dots = 0;
+    for(int i = 0; i < 4; i++){
+        p->pal.bg[i] = p->pal.obj0[i] = p->pal.obj1[i] = shades[i];
+    }
 }
 
 static uint32_t cgb_color(const uint8_t *pal, int num, int id){
@@ -35,7 +38,7 @@ static void render_bg_line(PPU *p, Bus *bus){
 
     if(!bus->cgb && !(lcdc & 0x01)){
         for(int x = 0; x < SCREEN_W; x++){
-            p->fb[ly * SCREEN_W + x] = shades[bgp & 3];
+            p->fb[ly * SCREEN_W + x] = p->pal.bg[bgp & 3];
             p->bg_id[x] = 0;
         }
         return;
@@ -69,7 +72,7 @@ static void render_bg_line(PPU *p, Bus *bus){
         if(bus->cgb){
             p->fb[ly * SCREEN_W + x] = cgb_color(bus->bg_pal, attr & 7, id);
         } else {
-            p->fb[ly * SCREEN_W + x] = shades[(bgp >> (id * 2)) & 3];
+            p->fb[ly * SCREEN_W + x] = p->pal.bg[(bgp >> (id * 2)) & 3];
         }
     }
 }
@@ -134,7 +137,8 @@ static void render_sprites_line(PPU *p, Bus *bus){
                 p->fb[ly * SCREEN_W + x] = cgb_color(bus->obj_pal, flags & 7, id);
             } else {
                 uint8_t pal = bus->io[(flags & 0x10) ? 0x49 : 0x48];
-                p->fb[ly * SCREEN_W + x] = shades[(pal >> (id * 2)) & 3];
+                const uint32_t *colors = (flags & 0x10) ? p->pal.obj1 : p->pal.obj0;
+                p->fb[ly * SCREEN_W + x] = colors[(pal >> (id * 2)) & 3];
             }
             break;
         }
@@ -178,7 +182,7 @@ static void render_window_line(PPU *p, Bus *bus){
         if(bus->cgb){
             p->fb[ly * SCREEN_W + x] = cgb_color(bus->bg_pal, attr & 7, id);
         } else {
-            p->fb[ly * SCREEN_W + x] = shades[(bgp >> (id * 2)) & 3];
+            p->fb[ly * SCREEN_W + x] = p->pal.bg[(bgp >> (id * 2)) & 3];
         }
     }
     p->win_line++;
@@ -196,7 +200,7 @@ void ppu_step(PPU *p, Bus *bus, uint8_t cycles){
 
             if(++p->off_dots >= 70224){
                 p->off_dots = 0;
-                for(int k = 0; k < SCREEN_W * SCREEN_H; k++) p->fb[k] = bus->cgb ? 0xFFFFFFFF : shades[0];
+                for(int k = 0; k < SCREEN_W * SCREEN_H; k++) p->fb[k] = bus->cgb ? 0xFFFFFFFF : p->pal.bg[0];
                 p->frame_ready = 1;
             }
             continue;

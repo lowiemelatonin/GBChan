@@ -4,6 +4,7 @@
 #include "ppu.h"
 #include "audio.h"
 #include "apu.h"
+#include "dmg_palettes.h"
 #include <stdio.h>
 
 int main(int argc, char **argv){
@@ -43,6 +44,16 @@ int main(int argc, char **argv){
         display_close(&d);
         cart_free(&bus.cart);
         return 1;
+    }
+
+    DmgPalette auto_pal = ppu.pal;
+    int pal_index = -1;
+    if(!bus.cgb){
+        uint8_t hash;
+        char letter;
+        cart_title_id(&bus.cart, &hash, &letter);
+        auto_pal = dmg_palette_lookup(hash, letter);
+        ppu.pal = auto_pal;
     }
 
     int running = 1;
@@ -85,6 +96,13 @@ int main(int argc, char **argv){
             display_present(&d, fb);
             running = display_poll(&d);
 
+            if(d.palette_next){
+                d.palette_next = 0;
+                if(!bus.cgb){
+                    if(++pal_index >= MANUAL_COUNT) pal_index = -1;
+                    ppu.pal = (pal_index < 0) ? auto_pal : manual_palettes[pal_index];
+                }
+            }
             uint8_t dpad;
             uint8_t buttons;
             display_keys(&dpad, &buttons);

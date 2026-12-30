@@ -2,6 +2,7 @@
 #include <stdio.h>
 
 int display_init(Display *d, int scale){
+    d->palette_next = 0;
     if(SDL_Init(SDL_INIT_VIDEO) != 0){
         fprintf(stderr, "SDL Init: %s\n", SDL_GetError());
         return 1;
@@ -68,13 +69,13 @@ void display_keys(uint8_t *dpad, uint8_t *buttons){
     if(k[SDL_SCANCODE_RETURN]) *buttons |= 0x08;
 }
 int display_poll(Display *d){
-    (void)d;
     SDL_Event e;
     int running = 1;
     while(SDL_PollEvent(&e)){
         if(e.type == SDL_QUIT){
             running = 0;
         }
+        if(e.type == SDL_KEYDOWN && !e.key.repeat && e.key.keysym.scancode == SDL_SCANCODE_P) d->palette_next = 1;
     }
     return running;
 }
