@@ -50,8 +50,10 @@ static uint8_t console_step(Console *c){
     if(cycles == 0) return 0;
 
     if(c->bus.serial_flag){
-        printf("%c", c->bus.serial_byte);
-        fflush(stdout);
+        if(!c->bus.link){
+            printf("%c", c->bus.serial_byte);
+            fflush(stdout);
+        }
         c->bus.serial_flag = 0;
     }
 
@@ -78,6 +80,8 @@ int main(int argc, char **argv){
             fprintf(stderr, "Both consoles would use the same save. Use a copy of the ROM!\n");
             return 1;
         }
+        con.bus.link = &con2.bus;
+        con2.bus.link = &con.bus;
     }
 
     Display d;

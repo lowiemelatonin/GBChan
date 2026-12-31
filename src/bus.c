@@ -60,7 +60,16 @@ void timer_tick(Bus *bus, uint8_t cycles){
             bus->serial_timer -= cycles;
         } else {
             bus->serial_timer = 0;
-            bus->io[0x01] = 0xFF;
+
+            uint8_t in = 0xFF;
+            Bus *p = bus->link;
+            if(p && (p->io[0x02] & 0x81) == 0x80){
+                in = p->io[0x01];
+                p->io[0x01] = bus->io[0x01];
+                p->io[0x02] &= 0x7F;
+                p->io[0x0F] |= 0x08;
+            }
+            bus->io[0x01] = in;
             bus->io[0x02] &= 0x7F;
             bus->io[0x0F] |= 0x08;
         }

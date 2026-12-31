@@ -3,7 +3,7 @@
 #include <stdint.h>
 #include "cart.h"
 
-typedef struct {
+typedef struct Bus {
     Cart cart;
     uint8_t vram[2][0x2000];
     uint8_t wram[8][0x1000];
@@ -37,6 +37,8 @@ typedef struct {
 
     uint8_t bg_pal[64];
     uint8_t obj_pal[64];
+
+    struct Bus *link;
 } Bus;
 
 void bus_init(Bus *bus);
